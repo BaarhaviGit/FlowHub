@@ -32,7 +32,7 @@ public class Workflow {
 
     private String n8nId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id", nullable = false)
     @com.fasterxml.jackson.annotation.JsonIgnore
     private User user;
@@ -72,4 +72,9 @@ public class Workflow {
 
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("author")
+    public String getAuthor() {
+        return user != null ? user.getUsername() : null;
+    }
 }

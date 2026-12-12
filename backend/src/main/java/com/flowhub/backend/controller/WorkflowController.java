@@ -79,23 +79,22 @@ public class WorkflowController {
     @PostMapping("/{id}/deploy")
     public ResponseEntity<?> deployWorkflow(@PathVariable Long id) {
         try {
-            // MOCK DEPLOYMENT FOR MVP/PORTFOLIO
-            // Simulate processing delay
-            Thread.sleep(1000);
+            Map<String, Object> result = workflowService.deployToN8n(id);
 
-            Map<String, Object> result = new java.util.HashMap<>();
-            result.put("warning", "Your workflow has been deployed to a secure isolated container. Webhook is now active.");
-            result.put("workflowId", id);
-            
             Map<String, Object> response = new java.util.HashMap<>();
             response.put("status", "success");
             response.put("n8nResponse", result);
             return ResponseEntity.ok(response);
+        } catch (org.springframework.web.reactive.function.client.WebClientResponseException e) {
+            Map<String, Object> err = new java.util.HashMap<>();
+            err.put("status", "error");
+            err.put("message", "n8n rejected the workflow: " + e.getResponseBodyAsString());
+            return ResponseEntity.status(e.getStatusCode().value()).body(err);
         } catch (Throwable t) {
             t.printStackTrace();
             Map<String, Object> err = new java.util.HashMap<>();
             err.put("status", "error");
-            err.put("message", "Mock deployment failed: " + t.getMessage());
+            err.put("message", "Deployment failed: " + t.getMessage());
             return ResponseEntity.status(500).body(err);
         }
     }

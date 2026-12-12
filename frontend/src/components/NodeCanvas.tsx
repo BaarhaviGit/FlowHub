@@ -43,6 +43,7 @@ export default function NodeCanvas({ theme = "paper", className = "" }: NodeCanv
           fill="none"
           stroke={ink.node}
           strokeOpacity="0.4"
+          initial={{ r: 34, opacity: 0.4 }}
           animate={{ r: [34, 48], opacity: [0.4, 0] }}
           transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut" }}
         />
@@ -70,6 +71,7 @@ export default function NodeCanvas({ theme = "paper", className = "" }: NodeCanv
           fill="none"
           stroke={ink.node}
           strokeOpacity="0.4"
+          initial={{ r: 34, opacity: 0.4 }}
           animate={{ r: [34, 48], opacity: [0.4, 0] }}
           transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut", delay: 0.7 }}
         />
@@ -97,6 +99,7 @@ export default function NodeCanvas({ theme = "paper", className = "" }: NodeCanv
           fill="none"
           stroke={ink.edgeActive}
           strokeOpacity="0.5"
+          initial={{ r: 34, opacity: 0.5 }}
           animate={{ r: [34, 48], opacity: [0.5, 0] }}
           transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut", delay: 1.4 }}
         />
@@ -124,6 +127,7 @@ export default function NodeCanvas({ theme = "paper", className = "" }: NodeCanv
           fill="none"
           stroke={ink.node}
           strokeOpacity="0.4"
+          initial={{ r: 34, opacity: 0.4 }}
           animate={{ r: [34, 48], opacity: [0.4, 0] }}
           transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut", delay: 2.1 }}
         />
@@ -148,6 +152,7 @@ export default function NodeCanvas({ theme = "paper", className = "" }: NodeCanv
           r="8"
           fill={ink.edgeActive}
           opacity="0.8"
+          initial={{ r: 6, opacity: 0.5 }}
           animate={{ r: [6, 9, 6], opacity: [0.5, 1, 0.5] }}
           transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
         />
@@ -156,6 +161,7 @@ export default function NodeCanvas({ theme = "paper", className = "" }: NodeCanv
           cy="220"
           r="6"
           fill={ink.edgeActive}
+          initial={{ r: 4, opacity: 0.4 }}
           animate={{ r: [4, 7, 4], opacity: [0.4, 0.9, 0.4] }}
           transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut", delay: 1.1 }}
         />

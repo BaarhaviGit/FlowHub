@@ -1,5 +1,6 @@
 package com.flowhub.backend.config;
 
+import com.flowhub.backend.entity.Role;
 import com.flowhub.backend.entity.User;
 import com.flowhub.backend.entity.Workflow;
 import com.flowhub.backend.repository.UserRepository;
@@ -26,11 +27,12 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         if (workflowRepository.count() == 0) {
-            // Create a mock user
+            // Create a mock developer user
             User mockUser = new User();
             mockUser.setUsername("johndoe");
             mockUser.setEmail("johndoe@example.com");
             mockUser.setPassword(passwordEncoder.encode("password123"));
+            mockUser.setRole(Role.DEVELOPER);
             userRepository.save(mockUser);
 
             // Create mock workflows

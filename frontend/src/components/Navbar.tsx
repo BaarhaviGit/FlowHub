@@ -4,10 +4,11 @@ import { useAuth } from "../context/AuthContext"
 import LogoMark from "./LogoMark"
 
 export default function Navbar() {
-  const { isAuthenticated, username, logout } = useAuth()
+  const { isAuthenticated, username, role, logout } = useAuth()
   const location = useLocation()
 
   const isActive = (path: string) => location.pathname === path
+  const isDeveloper = role === "DEVELOPER"
 
   return (
     <nav className="sticky top-0 z-50 w-full bg-[hsl(46,26%,95%)]/85 backdrop-blur-xl border-b-2 border-border/70">
@@ -31,6 +32,18 @@ export default function Navbar() {
             <span className="text-xs text-[hsl(79,60%,35%)]">~/</span>
             explore
           </Link>
+
+          {isAuthenticated && (
+            <Link
+              to="/dashboard"
+              className={`hidden md:inline-flex items-center gap-2 font-mono text-sm transition-colors ${
+                isActive("/dashboard") ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span className="text-xs text-[hsl(79,60%,35%)]">~/</span>
+              dashboard
+            </Link>
+          )}
         </div>
 
         <div className="flex-1 max-w-lg hidden lg:block relative group">
@@ -48,18 +61,27 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Link
-            to="/upload"
-            className={`hidden sm:inline-flex font-mono text-sm transition-colors ${
-              isActive("/upload") ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            upload
-          </Link>
+          {isDeveloper && (
+            <Link
+              to="/upload"
+              className={`hidden sm:inline-flex font-mono text-sm transition-colors ${
+                isActive("/upload") ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              upload
+            </Link>
+          )}
 
           {isAuthenticated ? (
             <div className="flex items-center gap-3">
-              <span className="font-mono text-xs text-muted-foreground hidden sm:block">
+              <span className="font-mono text-xs text-muted-foreground hidden sm:flex items-center gap-2">
+                <span className={`px-1.5 py-0.5 rounded border text-[10px] uppercase tracking-wider font-bold ${
+                  isDeveloper
+                    ? "bg-[hsl(79,90%,55%)]/90 text-[#0C100A] border-[hsl(79,90%,55%)]"
+                    : "bg-card text-muted-foreground border-border"
+                }`}>
+                  {isDeveloper ? "dev" : "user"}
+                </span>
                 ~ <span className="text-[hsl(79,50%,35%)]">{username}</span>
               </span>
               <button

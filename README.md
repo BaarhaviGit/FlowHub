@@ -25,7 +25,7 @@ n8n is the most flexible automation engine out there, but great workflows stay b
 | Backend | Spring Boot 4 (Java 17), Spring Security + JWT, Spring Data JPA, WebFlux |
 | Database | PostgreSQL 15 (+ H2 for local dev), shared instance with a dedicated `n8n` schema |
 | Automation | n8n (self-hosted via Docker Compose) |
-| Deploy | Frontend on Vercel, Backend on Render |
+| Deploy | Frontend on Vercel, Backend on Railway ($5 trial free tier) |
 | Auth | JWT (stateless) with bcrypt password hashing |
 
 ## Architecture
@@ -33,7 +33,7 @@ n8n is the most flexible automation engine out there, but great workflows stay b
 ```
 ┌────────────────┐      ┌──────────────────┐      ┌─────────────┐
 │   React SPA    │─────▶│  Spring Boot API │─────▶│  PostgreSQL │
-│   (Vercel)     │ http │  (Render)        │ JPA  └──────┬──────┘
+│   (Vercel)     │ http │  (Railway)       │ JPA  └──────┬──────┘
 └────────────────┘      └───────┬──────────┘            │ n8n schema
                                │ n8n service            ▼
                           ┌─────▼─────────┐         ┌─────────┐
@@ -63,13 +63,37 @@ cd FlowHub
 
 ### 2. Backend
 
+The backend ships with a `local` profile that uses an **in-memory H2 database** — you can boot the whole API with **zero databases installed**:
+
 ```bash
 cd backend
-./mvnw spring-boot:run        # Linux/macOS
-mvnw.cmd spring-boot:run      # Windows
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local        # Linux/macOS
+mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"    # Windows
 ```
 
-The API boots at `http://localhost:8080/api`. A `DataSeeder` populates sample workflows on first start, so the marketplace isn't empty.
+Set `JWT_SECRET` (at least 32 bytes) before starting — there is no built-in default. The API boots at `http://localhost:8080/api`. A `DataSeeder` populates a demo developer (`johndoe` / `password123`) plus 5 sample workflows on first start, so the marketplace isn't empty.
+
+> H2 is in-memory, so data resets on restart. When you want persistent/local Postgres (or a real host), just run `docker compose up -d` and start the backend **without** the `local` profile — the datasource env vars default to the Docker Postgres at `localhost:5432/flowhubdb`.
+
+#### Sign in with email or Google
+
+The login form accepts **either a username or an email address** in the same field — the backend resolves whichever matches.
+
+Google sign-in is optional and env-driven. Set these before starting:
+
+```bash
+GOOGLE_CLIENT_ID=...apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_REDIRECT_URI=http://localhost:8080/login/oauth2/code/google
+FRONTEND_URL=http://localhost:5173
+```
+
+In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID → Web application** and add these **Authorized redirect URIs**:
+
+- `http://localhost:8080/login/oauth2/code/google`
+- `https://<your-backend-host>/login/oauth2/code/google` (production)
+
+Leave `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` unset and the app still boots; the Google button renders disabled as “not configured”. First Google sign-in creates a `USER` account from the Google email (unique username derived from it), and an existing account with the same email is linked automatically. The backend hands the SPA a normal JWT via `/oauth/callback#token=…`, so the rest of the API stays stateless.
 
 ### 3. Frontend
 
@@ -81,7 +105,20 @@ npm run dev
 
 The app runs at `http://localhost:5173`. By default it points to `http://localhost:8080/api` — swapping in your own backend is a one-line change in `frontend/.env.development`.
 
-### 4. Infrastructure (optional — needed for real deploys)
+### 4. Deploy backend on Railway ($5 trial / free tier)
+
+1. Create a project on [Railway](https://railway.app), add a **PostgreSQL** plugin (Railway injects its `POSTGRES_URL`).
+2. From your GitHub repo, create a new service pointing at the `backend/` directory.
+3. `backend/railway.json` handles build & start (`./mvnw package` then `java -jar target/backend-0.0.1-SNAPSHOT.jar`).
+4. Reference the plugin's service from your backend service's **Variables** tab (Railway does this automatically when you link the services). No manual DB variables needed:
+   - `SPRING_DATASOURCE_URL` → `${{Postgres.POSTGRES_URL}}`
+   - `SPRING_DATASOURCE_USERNAME` → `${{Postgres.POSTGRES_USER}}`
+   - `SPRING_DATASOURCE_PASSWORD` → `${{Postgres.POSTGRES_PASSWORD}}`
+5. Set `JWT_SECRET` to a random string of **at least 32 bytes** and `N8N_API_KEY` to your n8n key. Deploy.
+
+The backend normalizes Railway's bare `postgresql://…` URL into a JDBC URL automatically (see `DatabaseConfig.java`). Flyway applies `db/migration/V1__init.sql` on first boot and Hibernate runs with `ddl-auto=validate`, so entity/schema drift fails fast. A `DataSeeder` seeds the demo developer + 5 workflows.
+
+### 5. Infrastructure (optional — needed for local n8n)
 
 ```bash
 docker compose up -d
@@ -89,20 +126,32 @@ docker compose up -d
 
 Boots **PostgreSQL 15** (`flowhub-db`, port 5432) and **n8n** (`flowhub-n8n`, port 5678). The `init-schemas.sql` script runs on first boot to create the dedicated `n8n` schema. n8n's UI is protected behind basic auth (`admin` / `changeme` — change it!).
 
-> **Note:** The current deploy endpoint (`POST /api/workflows/{id}/deploy`) is a **mock implementation** for the MVP/portfolio stage — it simulates the delay and returns a canned success response. Wiring it to real n8n instance adoption is on the roadmap.
+> **Note:** `POST /api/workflows/{id}/deploy` pushes the workflow JSON to your n8n instance via its public API and returns the live webhook URL (e.g. `http://localhost:5678/webhook/my-workflow`). If n8n rejects activation due to a webhook-path conflict, the workflow is still imported and you're told to activate it manually.
+
+## Roles
+
+FlowHub has two account types, set at sign-up:
+
+| Role | Can do |
+| --- | --- |
+| `USER` | Browse the marketplace, download workflows, and deploy them to your n8n instance |
+| `DEVELOPER` | Everything a user can, **plus** upload & publish workflows |
+
+- Downloading is open to everyone (authenticated or not); **publishing is developer-only** — enforced both in the UI (`/upload` shows a gate if you're not a developer) and on the API (`POST /api/workflows` requires the `ROLE_DEVELOPER` authority).
+- The role rides inside the JWT and is returned by `/api/auth/login`, so the frontend knows it without an extra round-trip.
 
 ## API Reference
 
 | Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/register` | — | Create account (username, email, password) |
-| `POST` | `/api/auth/login` | — | Authenticate, receive JWT |
+| `POST` | `/api/auth/register` | — | Create account (username, email, password, **role**) |
+| `POST` | `/api/auth/login` | — | Authenticate, receive JWT + role |
 | `GET` | `/api/workflows` | — | List all workflows |
 | `GET` | `/api/workflows/{id}` | — | Get workflow by ID |
 | `GET` | `/api/workflows/search?q=` | — | Search workflows by title/description/tags |
-| `POST` | `/api/workflows` |  JWT | Upload a workflow (multipart: title, description, category, tags, file) |
+| `POST` | `/api/workflows` | ✅ JWT, **ROLE_DEVELOPER** | Upload a workflow (multipart: title, description, category, tags, file) |
 | `GET` | `/api/workflows/download/{id}` | — | Download a workflow's JSON file |
-| `POST` | `/api/workflows/{id}/deploy` |  JWT | Deploy a workflow (currently mocked) |
+| `POST` | `/api/workflows/{id}/deploy` | ✅ JWT | Deploy a workflow to n8n (returns live webhook URL) |
 | `GET` | `/api/workflows/{id}/status` | — | Get workflow deployment status |
 
 All protected endpoints expect `Authorization: Bearer <jwt>`.
@@ -128,7 +177,7 @@ FlowHub/
 │       ├── api/                 # axios client + workflow API
 │       ├── context/             # AuthContext
 │       └── lib/                 # api helpers, utils
-├── supabase/migrations/         # SQL migrations
+├── backend/src/main/resources/db/migration/  # Flyway migrations (V1__init.sql)
 ├── docker-compose.yml           # Postgres 15 + n8n
 ├── init-schemas.sql             # Creates the dedicated `n8n` schema
 └── test-deploy.js               # Deploy smoke-test script
@@ -145,7 +194,7 @@ FlowHub's identity is a **"Blueprint"** aesthetic built for automation natives:
 
 ## Roadmap
 
-- [ ] Real n8n deployment orchestration (replace mock deploy endpoint)
+- [x] Real n8n deployment orchestration (deploy endpoint pushes to your n8n instance + returns webhook URL)
 - [ ] Forking & versioning workflows (GitHub-style history)
 - [ ] GitHub OAuth sign-in
 - [ ] Deploy logs / webhook testing UI

@@ -9,6 +9,7 @@ import Marquee from "../components/Marquee"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import api from "../lib/api"
+import { useAuth } from "../context/AuthContext"
 
 const DEPLOY_STEPS = [
   "Provisioning secure container infrastructure...",
@@ -25,6 +26,7 @@ const FAQS = [
 ]
 
 export default function Home() {
+  const { isAuthenticated, isDeveloper } = useAuth()
   const [workflows, setWorkflows] = useState<any[]>([])
   const [showDeployModal, setShowDeployModal] = useState(false)
   const [deployStep, setDeployStep] = useState(0)
@@ -303,9 +305,17 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-            <Button onClick={startDeployment} className="btn-volt px-8 py-5 text-base rounded-xl">
-              <Rocket className="w-5 h-5" /> Deploy a Workflow
-            </Button>
+            {isAuthenticated && !isDeveloper ? (
+              <Button asChild className="btn-volt px-8 py-5 text-base rounded-xl">
+                <Link to="/dashboard">
+                  <ArrowRight className="w-5 h-5" /> Browse Workflows
+                </Link>
+              </Button>
+            ) : (
+              <Button onClick={startDeployment} className="btn-volt px-8 py-5 text-base rounded-xl">
+                <Rocket className="w-5 h-5" /> Deploy a Workflow
+              </Button>
+            )}
           </motion.div>
 
           <div className="relative">

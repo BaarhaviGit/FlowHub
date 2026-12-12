@@ -6,22 +6,31 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
 public class N8nService {
 
     private final WebClient webClient;
+    private final String webhookBaseUrl;
+    private final String apiKey;
 
     public N8nService(@Value("${n8n.base-url}") String baseUrl,
                       @Value("${n8n.api-key}") String apiKey) {
+        this.apiKey = apiKey;
         this.webClient = WebClient.builder()
                 .baseUrl(baseUrl)
                 .defaultHeader("X-N8N-API-KEY", apiKey)
                 .build();
+        // http://localhost:5678/api/v1 -> http://localhost:5678
+        this.webhookBaseUrl = baseUrl.replaceAll("/api/v1/?$", "");
     }
 
     public Map<String, Object> deployWorkflow(String workflowJson) {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new IllegalStateException("N8N_API_KEY is not configured; workflow deployment is disabled.");
+        }
         try {
             // Force recompile via timestamp touch
             // n8n's POST /workflows endpoint is extremely strict and rejects extra fields.
@@ -63,6 +72,7 @@ public class N8nService {
                     }
                 }
                 result.put("n8nId", workflowId);
+                result.put("webhookUrl", resolveWebhookUrl(rawWorkflow));
                 return result;
             } else {
                 throw new RuntimeException("Failed to deploy workflow to n8n");
@@ -88,5 +98,27 @@ public class N8nService {
                 .retrieve()
                 .bodyToMono(Map.class)
                 .block();
+    }
+
+    public String resolveWebhookUrl(Map<String, Object> rawWorkflow) {
+        try {
+            Object nodesObj = rawWorkflow.get("nodes");
+            if (!(nodesObj instanceof List<?> nodes)) {
+                return null;
+            }
+            for (Object nodeObj : nodes) {
+                if (!(nodeObj instanceof Map<?, ?> node)) {
+                    continue;
+                }
+                String type = String.valueOf(node.get("type"));
+                if ("n8n-nodes-base.webhook".equals(type)) {
+                    Map<?, ?> params = (Map<?, ?>) node.get("parameters");
+                    String path = params == null ? null : String.valueOf(params.get("path"));
+                    return webhookBaseUrl + "/webhook/" + (path == null ? "workflow" : path);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 }

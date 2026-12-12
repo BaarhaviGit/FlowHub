@@ -29,3 +29,6 @@ flowhubdb*
 *.iml
 .DS_Store
 Thumbs.db
+
+# Runtime upload artifacts (may contain customer secrets)
+backend/uploads/

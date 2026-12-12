@@ -1,13 +1,14 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
-import { Upload as UploadIcon, FileJson, X, Loader2, Braces } from "lucide-react"
+import { Upload as UploadIcon, FileJson, X, Loader2, Braces, Lock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import api from "../lib/api"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, Link } from "react-router-dom"
+import { useAuth } from "../context/AuthContext"
 
 export default function Upload() {
   const [file, setFile] = useState<File | null>(null)
@@ -20,6 +21,15 @@ export default function Upload() {
   const [isLoading, setIsLoading] = useState(false)
 
   const navigate = useNavigate()
+  const { isAuthenticated, isDeveloper } = useAuth()
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate("/login")
+    } else if (!isDeveloper) {
+      navigate("/dashboard")
+    }
+  }, [isAuthenticated, isDeveloper, navigate])
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault()
@@ -83,8 +93,32 @@ export default function Upload() {
       >
         <div className="absolute inset-0 -z-10 dot-grid opacity-40 pointer-events-none rounded-3xl" />
 
-        <Card className="bg-card border-2 border-foreground shadow-[6px_6px_0_0_var(--foreground)] rounded-2xl backdrop-blur-xl">
-          <CardHeader className="items-center text-center space-y-2">
+        {!isAuthenticated && (
+          <Card className="bg-card border-2 border-foreground shadow-[6px_6px_0_0_var(--foreground)] rounded-2xl backdrop-blur-xl">
+            <CardContent className="py-16 flex flex-col items-center text-center space-y-4">
+              <span className="w-14 h-14 rounded-xl bg-ink border-2 border-foreground flex items-center justify-center shadow-[4px_4px_0_0_var(--foreground)]">
+                <Lock className="w-7 h-7 text-[hsl(79,90%,55%)]" />
+              </span>
+              <h2 className="text-2xl font-extrabold tracking-tight">Developer access required</h2>
+              <p className="text-muted-foreground max-w-md font-medium leading-relaxed">
+                Only registered developers can publish workflows to the marketplace.
+                Sign up as a developer to share your automations with the community.
+              </p>
+              <div className="flex gap-3 pt-2">
+                <Button asChild className="btn-volt px-6 py-3">
+                  <Link to="/register">$ become a developer</Link>
+                </Button>
+                <Button variant="outline" asChild className="font-mono">
+                  <Link to="/explore">browse instead</Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {isDeveloper && (
+          <Card className="bg-card border-2 border-foreground shadow-[6px_6px_0_0_var(--foreground)] rounded-2xl backdrop-blur-xl">
+            <CardHeader className="items-center text-center space-y-2">
             <span className="w-12 h-12 rounded-xl bg-ink border-2 border-foreground flex items-center justify-center shadow-[3px_3px_0_0_var(--foreground)] mb-2">
               <Braces className="w-6 h-6 text-[hsl(79,90%,55%)]" />
             </span>
@@ -203,7 +237,8 @@ export default function Upload() {
               {isLoading ? "publishing…" : "$ publish"}
             </Button>
           </CardFooter>
-        </Card>
+          </Card>
+        )}
       </motion.div>
     </div>
   )
