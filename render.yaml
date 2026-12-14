@@ -1,0 +1,42 @@
+# Render Blueprint — one-click backend deploy.
+# Dashboard: New + → Blueprint → pick this repo. Render prompts for the
+# values marked `sync: false` (secrets are never stored in git).
+services:
+  - type: web
+    name: flowhub-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Supabase Session pooler (direct host is IPv6-only and unreachable from Render).
+      - key: SPRING_DATASOURCE_URL
+        value: jdbc:postgresql://aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require
+      - key: SPRING_DATASOURCE_USERNAME
+        value: postgres.orxaqfqrpyvsnxozmmkr
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      # Generated once by Render and kept across deploys.
+      - key: JWT_SECRET
+        generateValue: true
+      # Comma-separated list is supported by CorsConfigurationSource patterns.
+      - key: CORS_ALLOWED_ORIGIN
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: SEED_DEMO_DATA
+        value: "false"
+      - key: N8N_BASE_URL
+        sync: false
+      - key: N8N_API_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # Free instance is 512 MB; keep the JVM inside that budget.
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=75.0 -XX:+UseSerialGC

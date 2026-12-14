@@ -6,6 +6,7 @@ import com.flowhub.backend.entity.Workflow;
 import com.flowhub.backend.repository.UserRepository;
 import com.flowhub.backend.repository.WorkflowRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -24,8 +25,19 @@ public class DataSeeder implements CommandLineRunner {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    /**
+     * Demo data includes a known-password developer account, so it must never
+     * be created in production. Enabled explicitly for local/dev/tests only.
+     */
+    @Value("${app.seed-demo-data:false}")
+    private boolean seedDemoData;
+
     @Override
     public void run(String... args) throws Exception {
+        if (!seedDemoData) {
+            return;
+        }
+
         if (workflowRepository.count() == 0) {
             // Create a mock developer user
             User mockUser = new User();

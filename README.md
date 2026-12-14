@@ -105,18 +105,29 @@ npm run dev
 
 The app runs at `http://localhost:5173`. By default it points to `http://localhost:8080/api` — swapping in your own backend is a one-line change in `frontend/.env.development`.
 
-### 4. Deploy backend on Railway ($5 trial / free tier)
+### 4. Deploy backend (Render or Railway)
 
-1. Create a project on [Railway](https://railway.app), add a **PostgreSQL** plugin (Railway injects its `POSTGRES_URL`).
-2. From your GitHub repo, create a new service pointing at the `backend/` directory.
-3. `backend/railway.json` handles build & start (`./mvnw package` then `java -jar target/backend-0.0.1-SNAPSHOT.jar`).
-4. Reference the plugin's service from your backend service's **Variables** tab (Railway does this automatically when you link the services). No manual DB variables needed:
-   - `SPRING_DATASOURCE_URL` → `${{Postgres.POSTGRES_URL}}`
-   - `SPRING_DATASOURCE_USERNAME` → `${{Postgres.POSTGRES_USER}}`
-   - `SPRING_DATASOURCE_PASSWORD` → `${{Postgres.POSTGRES_PASSWORD}}`
-5. Set `JWT_SECRET` to a random string of **at least 32 bytes** and `N8N_API_KEY` to your n8n key. Deploy.
+Any host works; the repo ships a `backend/Dockerfile` and `backend/railway.json`.
 
-The backend normalizes Railway's bare `postgresql://…` URL into a JDBC URL automatically (see `DatabaseConfig.java`). Flyway applies `db/migration/V1__init.sql` on first boot and Hibernate runs with `ddl-auto=validate`, so entity/schema drift fails fast. A `DataSeeder` seeds the demo developer + 5 workflows.
+1. Create a web service from this repo with **root directory `backend/`**. Render can use the Dockerfile; Railway uses the Nixpacks config.
+2. Set these environment variables (Supabase → **Connect → Session pooler**, because the direct DB host is IPv6-only):
+
+   | Variable | Value |
+   | --- | --- |
+   | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require` |
+   | `SPRING_DATASOURCE_USERNAME` | `postgres.<project-ref>` |
+   | `SPRING_DATASOURCE_PASSWORD` | your Supabase DB password |
+   | `JWT_SECRET` | random string, **≥32 bytes** |
+   | `CORS_ALLOWED_ORIGIN` | your frontend origin, e.g. `https://flow-hub-nu.vercel.app` |
+   | `FRONTEND_URL` | same frontend origin (used after Google login) |
+   | `SEED_DEMO_DATA` | `false` |
+   | `N8N_BASE_URL`, `N8N_API_KEY` | optional, enables one-click deploy |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional, enables Google sign-in |
+
+3. Health check: `GET /api/health` (public, no DB access). Flyway applies `V1__init.sql` on first boot and Hibernate validates the schema.
+4. Add the production Google redirect URI `https://<backend-host>/login/oauth2/code/google` in Google Cloud, then point `frontend/.env.production` at `https://<backend-host>/api` and redeploy the frontend.
+
+The backend normalizes bare `postgresql://…` URLs into JDBC automatically (see `DatabaseConfig.java`), so Railway's `POSTGRES_URL` also works. Demo seeding is disabled by default in production — set `SEED_DEMO_DATA=true` only for local/dev.
 
 ### 5. Infrastructure (optional — needed for local n8n)
 
