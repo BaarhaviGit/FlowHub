@@ -109,18 +109,21 @@ The app runs at `http://localhost:5173`. By default it points to `http://localho
 
 Any host works; the repo ships a `backend/Dockerfile` and `backend/railway.json`.
 
+> **Live deployment:** backend `https://flowhub-nhwl.onrender.com` (Render · Singapore · free plan), frontend `https://flow-hub-nu.vercel.app` (Vercel). The Render service is named **FlowHub**, root directory `backend/`, health check `/api/health`. Free instances spin down after ~15 minutes idle, so the first request after a quiet period can take 30–60 seconds.
+
 1. Create a web service from this repo with **root directory `backend/`**. Render can use the Dockerfile; Railway uses the Nixpacks config.
 2. Set these environment variables (Supabase → **Connect → Session pooler**, because the direct DB host is IPv6-only):
 
    | Variable | Value |
    | --- | --- |
-   | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require` |
+   | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require` |
    | `SPRING_DATASOURCE_USERNAME` | `postgres.<project-ref>` |
    | `SPRING_DATASOURCE_PASSWORD` | your Supabase DB password |
    | `JWT_SECRET` | random string, **≥32 bytes** |
    | `CORS_ALLOWED_ORIGIN` | your frontend origin, e.g. `https://flow-hub-nu.vercel.app` |
    | `FRONTEND_URL` | same frontend origin (used after Google login) |
    | `SEED_DEMO_DATA` | `false` |
+   | `JAVA_TOOL_OPTIONS` | `-XX:MaxRAMPercentage=75.0 -XX:+UseSerialGC` (free 512 MB instances) |
    | `N8N_BASE_URL`, `N8N_API_KEY` | optional, enables one-click deploy |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional, enables Google sign-in |
 
