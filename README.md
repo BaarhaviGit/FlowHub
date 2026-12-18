@@ -109,7 +109,7 @@ The app runs at `http://localhost:5173`. By default it points to `http://localho
 
 Any host works; the repo ships a `backend/Dockerfile` and `backend/railway.json`.
 
-> **Live deployment:** backend `https://flowhub-nhwl.onrender.com` (Render · Singapore · free plan), frontend `https://flow-hub-nu.vercel.app` (Vercel). The Render service is named **FlowHub**, root directory `backend/`, health check `/api/health`. Free instances spin down after ~15 minutes idle, so the first request after a quiet period can take 30–60 seconds.
+> **Live deployment:** backend `https://flowhub-nhwl.onrender.com` (Render · Singapore · free plan). The Render service is named **FlowHub**, root directory `backend/`, health check `/api/health`. Free instances spin down after ~15 minutes idle, so the first request after a quiet period can take 30–60 seconds. Point the frontend's `VITE_API_BASE_URL` at `https://flowhub-nhwl.onrender.com/api` (see `frontend/.env.production`) and set `CORS_ALLOWED_ORIGIN` / `FRONTEND_URL` to your deployed frontend origin.
 
 1. Create a web service from this repo with **root directory `backend/`**. Render can use the Dockerfile; Railway uses the Nixpacks config.
 2. Set these environment variables (Supabase → **Connect → Session pooler**, because the direct DB host is IPv6-only):
@@ -120,7 +120,7 @@ Any host works; the repo ships a `backend/Dockerfile` and `backend/railway.json`
    | `SPRING_DATASOURCE_USERNAME` | `postgres.<project-ref>` |
    | `SPRING_DATASOURCE_PASSWORD` | your Supabase DB password |
    | `JWT_SECRET` | random string, **≥32 bytes** |
-   | `CORS_ALLOWED_ORIGIN` | your frontend origin, e.g. `https://flow-hub-nu.vercel.app` |
+   | `CORS_ALLOWED_ORIGIN` | your deployed frontend origin |
    | `FRONTEND_URL` | same frontend origin (used after Google login) |
    | `SEED_DEMO_DATA` | `false` |
    | `JAVA_TOOL_OPTIONS` | `-XX:MaxRAMPercentage=75.0 -XX:+UseSerialGC` (free 512 MB instances) |
